@@ -14,7 +14,8 @@ import numpy as np
 import rawpy
 import tifffile
 from PIL import Image
-from write_dng import write_dng
+
+from .write_dng import write_dng
 
 
 @contextmanager
@@ -99,7 +100,7 @@ def toblock(path: Path, output: Path):
                 row_interleave_factor=2,
                 column_interleave_factor=2,
                 unique_camera_model=" ".join(
-                    tifftags["Make"].value, tifftags["Model"].value
+                    (tifftags["Make"].value, tifftags["Model"].value)
                 ),
             )
 
