@@ -11,7 +11,7 @@ Validated with dng_validate (Adobe DNG SDK 1.7.1).
 
 from __future__ import annotations
 
-__all__ = ['write_dng']
+__all__ = ["write_dng"]
 
 from typing import TYPE_CHECKING, Any
 
@@ -32,12 +32,12 @@ def write_dng(
     *,
     preview: NDArray[np.uint8] | None = None,
     thumbnail: NDArray[np.uint8] | None = None,
-    cfa_pattern: str | Sequence[int] = 'RGGB',
+    cfa_pattern: str | Sequence[int] = "RGGB",
     color_matrix: Sequence[float] | None = None,
     as_shot_neutral: Sequence[float] = (1.0, 1.0, 1.0),
     black_level: int = 0,
     white_level: int = 65535,
-    unique_camera_model: str = 'Generic Camera',
+    unique_camera_model: str = "Generic Camera",
     cfa_compression: str | None = None,
     cfa_bitspersample: int = 16,
 ) -> None:
@@ -80,24 +80,24 @@ def write_dng(
 
     """
     if cfa.ndim != 2 or cfa.dtype != np.uint16:
-        msg = 'cfa must be a 2-D uint16 array'
+        msg = "cfa must be a 2-D uint16 array"
         raise ValueError(msg)
     if black_level >= white_level:
-        msg = 'black_level must be less than white_level'
+        msg = "black_level must be less than white_level"
         raise ValueError(msg)
 
     if isinstance(cfa_pattern, str):
         try:
             cfa_pattern = tuple(
-                {'R': 0, 'G': 1, 'B': 2}[c] for c in cfa_pattern.upper()
+                {"R": 0, "G": 1, "B": 2}[c] for c in cfa_pattern.upper()
             )
         except KeyError as exc:
-            msg = f'unknown color letter in {cfa_pattern=!r}'
+            msg = f"unknown color letter in {cfa_pattern=!r}"
             raise ValueError(msg) from exc
     else:
         cfa_pattern = tuple(cfa_pattern)
     if len(cfa_pattern) != 4:
-        msg = f'cfa_pattern must have 4 elements, got {len(cfa_pattern)}'
+        msg = f"cfa_pattern must have 4 elements, got {len(cfa_pattern)}"
         raise ValueError(msg)
     # plane colors are unique indices in sorted order, e.g. (0,1,2) for RGB
     cfa_plane_colors = tuple(sorted(set(cfa_pattern)))
@@ -120,80 +120,76 @@ def write_dng(
     if preview is not None and (
         preview.ndim != 3 or preview.shape[2] != 3 or preview.dtype != np.uint8
     ):
-        msg = 'preview must be a uint8 (H, W, 3) array'
+        msg = "preview must be a uint8 (H, W, 3) array"
         raise ValueError(msg)
     if thumbnail is not None and (
-        thumbnail.ndim != 3
-        or thumbnail.shape[2] != 3
-        or thumbnail.dtype != np.uint8
+        thumbnail.ndim != 3 or thumbnail.shape[2] != 3 or thumbnail.dtype != np.uint8
     ):
-        msg = 'thumbnail must be a uint8 (H, W, 3) array'
+        msg = "thumbnail must be a uint8 (H, W, 3) array"
         raise ValueError(msg)
 
     # DNG global tags written to IFD0 (identification and camera color profile)
     # Tuple layout: (code, dtype, count, value, writeonce)
     ifd0_tags: list[tuple[Any, ...]] = [
         # DNG identification
-        ('DNGVersion', 1, 4, (1, 7, 1, 0), True),
-        ('DNGBackwardVersion', 1, 4, (1, 4, 0, 0), True),
-        ('UniqueCameraModel', 2, 0, unique_camera_model, True),
-        ('Orientation', 3, 1, 1, True),
+        ("DNGVersion", 1, 4, (1, 7, 1, 0), True),
+        ("DNGBackwardVersion", 1, 4, (1, 4, 0, 0), True),
+        ("UniqueCameraModel", 2, 0, unique_camera_model, True),
+        ("Orientation", 3, 1, 1, True),
         # Camera color profile
-        ('CalibrationIlluminant1', 3, 1, 21, True),  # D65
-        ('ColorMatrix1', 10, 9, [rational(v) for v in color_matrix], True),
-        ('AsShotNeutral', 5, 3, [rational(v) for v in as_shot_neutral], True),
+        ("CalibrationIlluminant1", 3, 1, 21, True),  # D65
+        ("ColorMatrix1", 10, 9, [rational(v) for v in color_matrix], True),
+        ("AsShotNeutral", 5, 3, [rational(v) for v in as_shot_neutral], True),
     ]
 
     # CFA-specific tags written to raw image IFD
     cfa_tags: list[tuple[Any, ...]] = [
         # CFA geometry (TIFF/EP tags required for piCFA)
-        ('CFARepeatPatternDim', 3, 2, (2, 2), True),
-        ('CFAPattern', 1, 4, cfa_pattern, True),
-        ('CFAPlaneColor', 1, len(cfa_plane_colors), cfa_plane_colors, True),
-        ('CFALayout', 3, 1, 1, True),
+        ("CFARepeatPatternDim", 3, 2, (2, 2), True),
+        ("CFAPattern", 1, 4, cfa_pattern, True),
+        ("CFAPlaneColor", 1, len(cfa_plane_colors), cfa_plane_colors, True),
+        ("CFALayout", 3, 1, 1, True),
         # Sensor levels
-        ('BlackLevel', 5, 1, rational(black_level), True),
-        ('WhiteLevel', 4, 1, white_level, True),
+        ("BlackLevel", 5, 1, rational(black_level), True),
+        ("WhiteLevel", 4, 1, white_level, True),
         # Crop / active area
         # ActiveArea = full sensor; DefaultCrop is inset by 4 pixels on
         # each side to provide padding for the demosaic interpolation kernel
-        ('ActiveArea', 4, 4, (0, 0, *cfa.shape), True),  #  [T,L,B,R]
-        ('DefaultCropOrigin', 4, 2, (4, 4), True),
-        ('DefaultCropSize', 4, 2, (cfa.shape[1] - 8, cfa.shape[0] - 8), True),
+        ("ActiveArea", 4, 4, (0, 0, *cfa.shape), True),  #  [T,L,B,R]
+        ("DefaultCropOrigin", 4, 2, (4, 4), True),
+        ("DefaultCropSize", 4, 2, (cfa.shape[1] - 8, cfa.shape[0] - 8), True),
     ]
 
     # validate compression
     cfa_kwargs: dict[str, Any] = {}
-    if cfa_compression == 'jpegxl_dng':
-        cfa_kwargs['compression'] = 'jpegxl_dng'
-        cfa_kwargs['compressionargs'] = {
-            'lossless': True,
-            'bitspersample': cfa_bitspersample,
+    if cfa_compression == "jpegxl_dng":
+        cfa_kwargs["compression"] = "jpegxl_dng"
+        cfa_kwargs["compressionargs"] = {
+            "lossless": True,
+            "bitspersample": cfa_bitspersample,
         }
-    elif cfa_compression == 'jpeg':
-        cfa_kwargs['compression'] = 'jpeg'
-        cfa_kwargs['compressionargs'] = {
-            'lossless': True,
-            'bitspersample': cfa_bitspersample,
+    elif cfa_compression == "jpeg":
+        cfa_kwargs["compression"] = "jpeg"
+        cfa_kwargs["compressionargs"] = {
+            "lossless": True,
+            "bitspersample": cfa_bitspersample,
         }
     elif cfa_compression is not None:
-        msg = f'unsupported {cfa_compression=!r}'
+        msg = f"unsupported {cfa_compression=!r}"
         raise ValueError(msg)
 
     # write DNG file
-    with TiffWriter(
-        filename, bigtiff=False, byteorder='<', kind='generic'
-    ) as tif:
+    with TiffWriter(filename, bigtiff=False, byteorder="<", kind="generic") as tif:
         if thumbnail is not None:
             # DNG recommends thumbnail in IFD0 with raw and preview in SubIFDs
             tif.write(
                 thumbnail,
-                photometric='rgb',
+                photometric="rgb",
                 subfiletype=1,
                 subifds=1 if preview is None else 2,
                 extratags=ifd0_tags,
-                compression='jpeg',
-                compressionargs={'level': 90},
+                compression="jpeg",
+                compressionargs={"level": 90},
             )
             cfa_subifds = None
             cfa_software = False  # don't write Software tag in SubIFDs
@@ -205,7 +201,7 @@ def write_dng(
 
         tif.write(
             cfa,
-            photometric='cfa',
+            photometric="cfa",
             subfiletype=0,
             subifds=cfa_subifds,
             extratags=cfa_tags,
@@ -216,10 +212,10 @@ def write_dng(
         if preview is not None:
             tif.write(
                 preview,
-                photometric='rgb',
+                photometric="rgb",
                 subfiletype=1,
-                compression='jpeg',
-                compressionargs={'level': 90},
+                compression="jpeg",
+                compressionargs={"level": 90},
                 software=False,
             )
 
@@ -238,9 +234,7 @@ def synthetic_cfa(height: int, width: int) -> np.ndarray:
     mosaic[0::2, 0::2] = np.clip(
         mosaic[0::2, 0::2].astype(np.int32) + 125, 0, 4095
     )  # R
-    mosaic[1::2, 1::2] = np.clip(
-        mosaic[1::2, 1::2].astype(np.int32) - 94, 0, 4095
-    )  # B
+    mosaic[1::2, 1::2] = np.clip(mosaic[1::2, 1::2].astype(np.int32) - 94, 0, 4095)  # B
     return mosaic  # type: ignore[no-any-return]
 
 
@@ -273,9 +267,7 @@ def rggb2rgb(
     rgb[1::2, 0::2, 0] = cfa[0::2, 0::2]
     rgb[1::2, 1::2, 0] = cfa[0::2, 0::2]
     # G (average of the two green pixels)
-    g = (
-        cfa[0::2, 1::2].astype(np.float32) + cfa[1::2, 0::2].astype(np.float32)
-    ) / 2.0
+    g = (cfa[0::2, 1::2].astype(np.float32) + cfa[1::2, 0::2].astype(np.float32)) / 2.0
     rgb[0::2, 0::2, 1] = g
     rgb[0::2, 1::2, 1] = g
     rgb[1::2, 0::2, 1] = g
@@ -295,7 +287,7 @@ def main() -> int:
     import shutil
     import subprocess
 
-    out = 'test.dng'
+    out = "test.dng"
     cfa = synthetic_cfa(512, 512)
     preview = rggb2rgb(cfa, white_level=4095)
     thumb = preview[::8, ::8, :].copy()
@@ -305,18 +297,18 @@ def main() -> int:
         cfa,
         preview=preview,
         thumbnail=thumb,
-        cfa_pattern='RGGB',
-        cfa_compression='jpegxl_dng',
+        cfa_pattern="RGGB",
+        cfa_compression="jpegxl_dng",
         cfa_bitspersample=12,
         white_level=4095,
-        unique_camera_model='Synthetic Camera',
+        unique_camera_model="Synthetic Camera",
     )
 
     # run dng_validate if available
-    path = shutil.which('dng_validate')
+    path = shutil.which("dng_validate")
     if path:
         result = subprocess.run(  # noqa: S603
-            [path, '-v', out],
+            [path, "-v", out],
             capture_output=True,
             text=True,
             check=False,
@@ -324,28 +316,28 @@ def main() -> int:
         output = result.stdout + result.stderr
         print(output)
         if result.returncode == 0:
-            if 'error' in output.lower() or 'warning' in output.lower():
+            if "error" in output.lower() or "warning" in output.lower():
                 # scan for actual error/warning lines
                 issues = [
                     ln
                     for ln in output.splitlines()
-                    if any(w in ln.lower() for w in ('error', 'warning'))
+                    if any(w in ln.lower() for w in ("error", "warning"))
                 ]
                 if issues:
-                    print('Issues found:')
+                    print("Issues found:")
                     for ln in issues:
-                        print(' ', ln)
+                        print(" ", ln)
                     return 1
-            print('dng_validate: OK')
+            print("dng_validate: OK")
         else:
-            print(f'dng_validate exited with code {result.returncode}')
+            print(f"dng_validate exited with code {result.returncode}")
             return result.returncode
     else:
-        print('\ndng_validate not found - skipping.')
+        print("\ndng_validate not found - skipping.")
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import sys
 
     sys.exit(main())
