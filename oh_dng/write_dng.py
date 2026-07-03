@@ -16,7 +16,6 @@ __all__ = ["write_dng"]
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-
 from tifffile import TiffWriter, rational
 
 if TYPE_CHECKING:
@@ -135,7 +134,7 @@ def write_dng(
     ifd0_tags: list[tuple[Any, ...]] = [
         # DNG identification
         ("DNGVersion", 1, 4, (1, 7, 1, 0), True),
-        ("DNGBackwardVersion", 1, 4, (1, 7, 0, 0), True),
+        ("DNGBackwardVersion", 1, 4, (1, 7, 1, 0), True),
         ("UniqueCameraModel", 2, 0, unique_camera_model, True),
         ("Orientation", 3, 1, 1, True),
         # Camera color profile
