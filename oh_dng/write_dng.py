@@ -40,6 +40,8 @@ def write_dng(
     unique_camera_model: str = "Generic Camera",
     cfa_compression: str | None = None,
     cfa_bitspersample: int = 16,
+    row_interleave_factor: int = 1,
+    column_interleave_factor: int = 1,
 ) -> None:
     """Write CFA image to DNG 1.7 file.
 
@@ -133,7 +135,7 @@ def write_dng(
     ifd0_tags: list[tuple[Any, ...]] = [
         # DNG identification
         ("DNGVersion", 1, 4, (1, 7, 1, 0), True),
-        ("DNGBackwardVersion", 1, 4, (1, 4, 0, 0), True),
+        ("DNGBackwardVersion", 1, 4, (1, 7, 0, 0), True),
         ("UniqueCameraModel", 2, 0, unique_camera_model, True),
         ("Orientation", 3, 1, 1, True),
         # Camera color profile
@@ -159,6 +161,13 @@ def write_dng(
         ("DefaultCropOrigin", 4, 2, (4, 4), True),
         ("DefaultCropSize", 4, 2, (cfa.shape[1] - 8, cfa.shape[0] - 8), True),
     ]
+
+    if row_interleave_factor != 1:
+        cfa_tags.append(("RowInterleaveFactor", 3, 1, row_interleave_factor, True))
+    if column_interleave_factor != 1:
+        cfa_tags.append(
+            ("ColumnInterleaveFactor", 3, 1, column_interleave_factor, True)
+        )
 
     # validate compression
     cfa_kwargs: dict[str, Any] = {}
