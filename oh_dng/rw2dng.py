@@ -8,7 +8,6 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
-from ctypes import c_buffer
 from pathlib import Path
 
 import imagecodecs
@@ -125,6 +124,7 @@ def toblock(path: Path, output: Path):
                 unique_camera_model=" ".join(
                     (tifftags["Make"].value, tifftags["Model"].value)
                 ),
+                rowsperstrip=max(tiled_img.shape),
             )
 
     # Copy metadata from original using exiftool

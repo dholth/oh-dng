@@ -41,6 +41,7 @@ def write_dng(
     cfa_bitspersample: int = 16,
     row_interleave_factor: int = 1,
     column_interleave_factor: int = 1,
+    rowsperstrip: int = 2048,
 ) -> None:
     """Write CFA image to DNG 1.7 file.
 
@@ -78,7 +79,8 @@ def write_dng(
             ``'jpegxl_dng'`` (lossless JPEG XL), or ``'jpeg'`` (lossless JPEG).
         cfa_bitspersample:
             Number of bits per sample for raw CFA image.
-
+        rowsperstrip:
+            Control whether cfa is split into multiple strips.
     """
     if cfa.ndim != 2 or cfa.dtype != np.uint16:
         msg = "cfa must be a 2-D uint16 array"
@@ -214,6 +216,7 @@ def write_dng(
             subifds=cfa_subifds,
             extratags=cfa_tags,
             software=cfa_software,
+            rowsperstrip=rowsperstrip,
             **cfa_kwargs,
         )
 
