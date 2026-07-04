@@ -14,7 +14,6 @@ import imagecodecs
 import numpy as np
 import rawpy
 import tifffile
-from PIL import Image
 
 from .write_dng import write_dng
 
@@ -76,8 +75,7 @@ def toblock(path: Path, output: Path):
         try:
             thumb_obj = r.extract_thumb()
             if thumb_obj.format == rawpy.ThumbFormat.JPEG:
-                img = Image.open(io.BytesIO(thumb_obj.data))
-                preview_img = np.array(img)
+                preview_img = imagecodecs.jpeg_decode(thumb_obj.data)
             else:
                 print(f"Warning: unrecognized thumb format {thumb_obj.format}")
         except Exception as e:
