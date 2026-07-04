@@ -6,6 +6,8 @@ build-backend = "flit_core.buildapi"
 name = "oh-dng"
 version = "0.0.1"
 description = "A simple dng converter specifically for the Panasonic DMC-GX85, re-compressing .RW2 files with JPEG-XL while retaining metadata."
+license = "BSD-3-Clause"
+license-file = "LICENSE"
 authors = [
   { name="Daniel Holth", email="dholth@fastmail.fm" },
 ]

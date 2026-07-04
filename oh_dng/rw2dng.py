@@ -54,9 +54,9 @@ def cleanup(rw2):
 
 
 def toblock(path: Path, output: Path):
-    with tifffile.TiffFile(path) as t:
+    with tifffile.TiffFile(path) as t, rawpy.imread(str(path)) as r:
         tifftags = t.pages.first.tags
-    with rawpy.imread(str(path)) as r:
+
         with timeit("cleanup "):
             cleanup(r)
 
