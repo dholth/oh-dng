@@ -2,7 +2,6 @@
 Open a raw (assumed 2x2 Bayer) image, write to 4-up tiled output image.
 """
 
-import io
 import shutil
 import subprocess
 import sys
@@ -68,8 +67,6 @@ def toblock(path: Path, output: Path):
         else:
             tiled_img = r.raw_image_visible
 
-        imagecodecs.imwrite("intermediate.jxl", tiled_img, bitspersample=12)
-
         # Get preview/thumbnail from rawpy
         preview_img = None
         try:
@@ -88,18 +85,30 @@ def toblock(path: Path, output: Path):
             if hasattr(r, "black_level_per_channel")
             else 0
         )
-        white_level = (
-            int(r.camera_white_level_per_channel[0])
-            if hasattr(r, "camera_white_level_per_channel")
-            and r.camera_white_level_per_channel[0] is not None
-            else 65535
-        )
 
-        a, b, c = [x / max(r.camera_whitebalance) for x in r.camera_whitebalance[:3]]
-        print(a, b, c)
+        # per-channel white_level not used by darktable. On my camera white_level is 4095 (2**bpp-1)
+        white_level = r.white_level
+
+        # white_level = (
+        #     int(r.camera_white_level_per_channel[0])
+        #     if hasattr(r, "camera_white_level_per_channel")
+        #     and r.camera_white_level_per_channel[0] is not None
+        #     else 65535
+        # )
+
+        # normalize whitebalance
+        wb = np.array(r.camera_whitebalance[:3])
+        wb /= np.max(wb)
+        a, b, c = wb
+
+        daylight = np.array(r.daylight_whitebalance[:3])
+        daylight /= np.max(daylight)
 
         print("bl", black_level)
         print("wl", white_level)
+
+        # In [60]: [chr(r.color_desc[n]) for n in r.raw_pattern.reshape(-1)]
+        # Out[60]: ['B', 'G', 'G', 'R']
 
         with timeit("encode "):
             write_dng(
@@ -111,13 +120,9 @@ def toblock(path: Path, output: Path):
                 as_shot_neutral=[b, a, c],  # why this order?
                 row_interleave_factor=2,  # cool effect if input not tiled
                 column_interleave_factor=2,
-                cfa_pattern=[
-                    2,
-                    1,
-                    1,
-                    0,
-                ],  # rw2.raw_pattern.reshape(4) says [2,3,1,0] where 3 is "an extra color depending on the camera manufacturer"
+                cfa_pattern=[chr(r.color_desc[n]) for n in r.raw_pattern.reshape(-1)],
                 cfa_compression="jpegxl_dng",
+                cfa_bitspersample=r.white_level.bit_length(),
                 color_matrix=r.rgb_xyz_matrix.reshape(-1)[:9],
                 unique_camera_model=" ".join(
                     (tifftags["Make"].value, tifftags["Model"].value)
