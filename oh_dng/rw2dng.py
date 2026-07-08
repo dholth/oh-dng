@@ -14,6 +14,7 @@ import numpy as np
 import rawpy
 import tifffile
 
+from .panasonic import Panasonic
 from .write_dng import write_dng
 
 
@@ -86,7 +87,7 @@ def toblock(path: Path, output: Path):
             else 0
         )
 
-        # per-channel white_level not used by darktable. On my camera white_level is 4095 (2**bpp-1)
+        # per-channel white_level is less than 4095, same for all channels, and not used by darktable. On my camera white_level is 4095 (2**bpp-1).
         white_level = r.white_level
 
         # white_level = (
@@ -120,9 +121,11 @@ def toblock(path: Path, output: Path):
                 as_shot_neutral=[b, a, c],  # why this order?
                 row_interleave_factor=2,  # cool effect if input not tiled
                 column_interleave_factor=2,
-                cfa_pattern=[chr(r.color_desc[n]) for n in r.raw_pattern.reshape(-1)],
+                cfa_pattern="".join(
+                    chr(r.color_desc[n]) for n in r.raw_pattern.reshape(-1)
+                ),
                 cfa_compression="jpegxl_dng",
-                cfa_bitspersample=r.white_level.bit_length(),
+                cfa_bitspersample=tifftags[Panasonic.BitsPerSample].value,
                 color_matrix=r.rgb_xyz_matrix.reshape(-1)[:9],
                 unique_camera_model=" ".join(
                     (tifftags["Make"].value, tifftags["Model"].value)
